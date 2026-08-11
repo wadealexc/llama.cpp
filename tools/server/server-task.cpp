@@ -1743,3 +1743,29 @@ json server_task_result_get_lora::to_json() {
 json server_task_result_apply_lora::to_json() {
     return json {{ "success", true }};
 }
+
+//
+// server_task_result_memory
+//
+
+json server_task_result_memory::to_json() {
+    json devices_json = json::array();
+    for (const auto & d : devs) {
+        json comps = json::object();
+        for (const auto & [name, c] : d.components) {
+            comps[name] = {
+                {"model",   c.model},
+                {"context", c.context},
+                {"compute", c.compute},
+            };
+        }
+        devices_json.push_back({
+            {"name",       d.name},
+            {"type",       d.type},
+            {"total",      d.total},
+            {"free",       d.free},
+            {"components", std::move(comps)},
+        });
+    }
+    return json { { "devices", std::move(devices_json) } };
+}

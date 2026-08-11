@@ -6720,3 +6720,19 @@ int32_t mtmd_audio_stream_moshi::step(llama_token last_token) {
     }
     return 1;
 }
+
+std::map<ggml_backend_dev_t, size_t> mtmd_get_memory_usage(const mtmd_context * ctx) {
+    std::map<ggml_backend_dev_t, size_t> total_mem;
+    if (ctx == nullptr) {
+        return total_mem;
+    }
+    total_mem = ctx->backends->get_mem_compute();
+    for (const auto * m : { ctx->models.v.get(), ctx->models.a.get(), ctx->models.gen_a.get() }) {
+        if (m) {
+            for (auto & [dev, size] : m->mem_weights) {
+                total_mem[dev] += size;
+            }
+        }
+    }
+    return total_mem;
+}
