@@ -4976,10 +4976,15 @@ private:
         });
 
         if (ret != 0) {
+            // the drafts of a slot have to stay in one sub-batch (see post_decode), so a batch with drafts is not split
+            const bool keep_batch = ret == 1 && std::any_of(slots.begin(), slots.end(), [](const server_slot & slot) {
+                return !slot.spec_i_batch.empty();
+            });
+
             {
                 std::string err;
 
-                if (n_batch == 1 && ret == 1) {
+                if (ret == 1 && (n_batch == 1 || (keep_batch && !try_clear_idle_slots()))) {
                     // TODO: try to terminate only the largest active slot/sequence and continue with the rest
                     //       need to remove the tokens from the current batch too
                     err = "Context size has been exceeded.";
@@ -5016,7 +5021,7 @@ private:
             }
 
             // retry with half the batch size to try to find a free slot in the KV cache
-            if (!try_clear_idle_slots()) {
+            if (!keep_batch && !try_clear_idle_slots()) {
                 n_batch /= 2;
             }
 
