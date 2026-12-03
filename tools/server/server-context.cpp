@@ -1711,6 +1711,11 @@ private:
 
         // Persist new params
         params_base = params;
+
+        // keep the recurrent rollback window when spec is disabled, the recurrent state layout depends on it
+        params_base.n_rs_seq = ctx_tgt != nullptr && params_base.speculative.need_n_rs_seq() == 0
+            ? (int32_t) llama_n_rs_seq(ctx_tgt) : -1;
+
         const auto output_limits = server_output_limits(params_base);
         params_base.n_outputs_max = output_limits.total;
         params_base.n_outputs_max_per_seq = output_limits.per_seq;
